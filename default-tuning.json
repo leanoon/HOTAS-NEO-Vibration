@@ -2,12 +2,12 @@
   "globalMaximumPercent": 100,
   "gearWind": {
     "enabled": true,
-    "maximumPercent": 30,
+    "maximumPercent": 22,
     "minimumKnots": 45,
     "fullKnots": 135,
     "includeFixedGear": false,
-    "impactPercent": 70,
-    "extensionFallMilliseconds": 200
+    "impactPercent": 80,
+    "extensionFallMilliseconds": 0
   },
   "touchdown": {
     "enabled": true,
@@ -19,7 +19,7 @@
   },
   "flapWind": {
     "enabled": true,
-    "maximumPercent": 20,
+    "maximumPercent": 18,
     "minimumKnots": 40,
     "fullKnots": 120
   },

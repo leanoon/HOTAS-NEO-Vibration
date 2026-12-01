@@ -61,12 +61,12 @@ internal static class SelfTest
             CommentHandling = System.Text.Json.JsonCommentHandling.Skip
         })!;
         editable["touchdown"]!["maximumPercent"] = 25;
-        editable["gearWind"]!["impactPercent"] = 80;
-        editable["gearWind"]!["extensionFallMilliseconds"] = 0;
+        editable["gearWind"]!["impactPercent"] = 70;
+        editable["gearWind"]!["extensionFallMilliseconds"] = 200;
         Equal(25, Settings.Parse(editable.ToJsonString()).Touchdown.Limit, "independent editable cap");
         GearSettings impactTuning = Settings.Parse(editable.ToJsonString()).GearWind;
-        Equal(80, impactTuning.ImpactPercent, "gear impact strength is editable in JSON");
-        Equal(0, impactTuning.ExtensionFallMilliseconds, "gear impact can skip the extension ramp");
+        Equal(70, impactTuning.ImpactPercent, "gear impact strength is editable in JSON");
+        Equal(200, impactTuning.ExtensionFallMilliseconds, "gear extension ramp is editable in JSON");
         string withComment = "// 保留已有注释\n" + json;
         string trayUpdate = StrengthSettings.Replace(withComment, new Dictionary<Strength, int>
         {
@@ -85,11 +85,11 @@ internal static class SelfTest
         editable["uiLanguage"] = "en";
         Settings restored = Settings.Parse(StrengthSettings.RestoreTuning(editable.ToJsonString(), defaultProfile));
         Equal(100, restored.GlobalMaximumPercent, "captured master default");
-        Equal(30, restored.GearWind.MaximumPercent, "captured gear wind default");
-        Equal(70, restored.GearWind.ImpactPercent, "restore resets gear impact strength");
-        Equal(200, restored.GearWind.ExtensionFallMilliseconds, "restore resets gear impact ramp");
+        Equal(22, restored.GearWind.MaximumPercent, "captured gear wind default");
+        Equal(80, restored.GearWind.ImpactPercent, "restore resets gear impact strength");
+        Equal(0, restored.GearWind.ExtensionFallMilliseconds, "restore resets gear impact ramp");
         Equal(100, restored.Touchdown.MaximumPercent, "restore repairs out-of-range tuning");
-        Equal(20, restored.FlapWind.MaximumPercent, "captured flap wind default");
+        Equal(18, restored.FlapWind.MaximumPercent, "captured flap wind default");
         Equal(40, restored.GroundRoll.MaximumPercent, "captured roll default");
         Equal(70, restored.Stall.MaximumPercent, "captured stall default");
         Check(restored.UiLanguage == "en" && restored.SimConnectDllPath == settings.SimConnectDllPath
@@ -109,7 +109,12 @@ internal static class SelfTest
 
     private static void CheckMotorVibration(FlightData air, Settings settings)
     {
-        settings = settings with { GlobalMaximumPercent = 100, FlapWind = settings.FlapWind with { MaximumPercent = 20 } };
+        settings = settings with
+        {
+            GlobalMaximumPercent = 100,
+            GearWind = settings.GearWind with { ImpactPercent = 70, ExtensionFallMilliseconds = 200 },
+            FlapWind = settings.FlapWind with { MaximumPercent = 20 }
+        };
         var engine = new Effects();
         FlightData clean = air with { GearExtension = 0, FlapExtension = 0 };
         FlightData flaps = clean with { FlapExtension = 0.9 };

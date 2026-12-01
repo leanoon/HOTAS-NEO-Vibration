@@ -19,8 +19,8 @@ internal record SpeedSettings : EffectSettings
 internal sealed record GearSettings : SpeedSettings
 {
     public required bool IncludeFixedGear { get; init; }
-    public double ImpactPercent { get; init; } = 70;
-    public int ExtensionFallMilliseconds { get; init; } = 200;
+    public double ImpactPercent { get; init; } = 80;
+    public int ExtensionFallMilliseconds { get; init; }
 }
 
 internal sealed record TouchdownSettings : EffectSettings
