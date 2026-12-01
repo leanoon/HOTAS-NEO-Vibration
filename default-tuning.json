@@ -1,0 +1,40 @@
+{
+  "globalMaximumPercent": 100,
+  "gearWind": {
+    "enabled": true,
+    "maximumPercent": 30,
+    "minimumKnots": 45,
+    "fullKnots": 135,
+    "includeFixedGear": false,
+    "impactPercent": 70,
+    "extensionFallMilliseconds": 200
+  },
+  "touchdown": {
+    "enabled": true,
+    "maximumPercent": 100,
+    "minimumFeetPerSecond": 0.75,
+    "fullFeetPerSecond": 9,
+    "durationMilliseconds": 240,
+    "cooldownMilliseconds": 1400
+  },
+  "flapWind": {
+    "enabled": true,
+    "maximumPercent": 20,
+    "minimumKnots": 40,
+    "fullKnots": 120
+  },
+  "groundRoll": {
+    "enabled": true,
+    "maximumPercent": 40,
+    "minimumKnots": 2,
+    "fullKnots": 40
+  },
+  "stall": {
+    "enabled": true,
+    "maximumPercent": 70,
+    "minimumKnots": 25,
+    "angleMarginDegrees": 2,
+    "onMilliseconds": 120,
+    "offMilliseconds": 70
+  }
+}

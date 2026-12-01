@@ -1,0 +1,14 @@
+/artifacts/
+/bin/
+/obj/
+/publish/
+/publish-tray/
+/publish-tray-v2/
+/work/
+/logs/
+/__pycache__/
+/settings.json
+/.neo-settings-*.tmp
+*.dll
+*.exe
+*.pdb
