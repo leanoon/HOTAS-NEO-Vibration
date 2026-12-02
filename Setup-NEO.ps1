@@ -85,6 +85,37 @@ function Find-Library([string] $Kind, [string] $Name, [string[]] $Candidates, [s
     throw (Text '已取消。' 'Cancelled.')
 }
 
+function Find-SimConnect([string] $ConfiguredPath, [string] $ProgramFilesX86) {
+    $bundled = Join-Path $PSScriptRoot 'Third-Party\Microsoft-SimConnect\SimConnect.dll'
+    if ((Test-Path -LiteralPath $bundled -PathType Leaf) -and (Test-SdkFile 'simconnect' $bundled)) {
+        Write-Host (Text '已找到便携包内置的 SimConnect.dll' 'Found the bundled SimConnect.dll')
+        return $bundled
+    }
+
+    $uninstallKeys = @(
+        'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\*',
+        'HKLM:\SOFTWARE\WOW6432Node\Microsoft\Windows\CurrentVersion\Uninstall\*',
+        'HKCU:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\*'
+    )
+    $installedApps = foreach ($key in $uninstallKeys) {
+        try { Get-ItemProperty -Path $key -ErrorAction SilentlyContinue } catch [System.Security.SecurityException], [System.UnauthorizedAccessException] { }
+    }
+    $sdkRoots = @(
+        $env:MSFS2024_SDK
+        (Join-Path $env:SystemDrive 'MSFS 2024 SDK')
+        $env:MSFS_SDK
+        (Join-Path $env:SystemDrive 'MSFS SDK')
+        (Join-Path $env:ProgramFiles 'MSFS 2024 SDK')
+        (Join-Path $ProgramFilesX86 'MSFS 2024 SDK')
+        ($installedApps | Where-Object DisplayName -Match 'Flight Simulator.*SDK|MSFS.*SDK' | ForEach-Object { $_.InstallLocation })
+    ) | Where-Object { $_ -match '^[A-Za-z]:[\\/]' }
+    $candidates = @($ConfiguredPath, $bundled) + @($sdkRoots | ForEach-Object {
+        [IO.Path]::Combine($_, 'SimConnect SDK\lib\SimConnect.dll')
+    })
+    $hint = Text '未找到可用的 SimConnect.dll。请在 MSFS 2024 SDK 的 SimConnect SDK\lib 文件夹中选择它。' 'A supported SimConnect.dll was not found. Select it from the MSFS 2024 SDK, under SimConnect SDK\lib.'
+    Find-Library 'simconnect' 'SimConnect.dll' $candidates $hint
+}
+
 function Initialize-Settings {
     $exists = Test-Path -LiteralPath $settingsPath -PathType Leaf
     $hash = ''
@@ -108,28 +139,7 @@ function Initialize-Settings {
         $driverUrl = 'https://ts.thrustmaster.com/download/pub/webupdate/TFlightHotas/2026_TFHT_3.exe'
         throw ($message + [Environment]::NewLine + $driverUrl)
     }
-    $uninstallKeys = @(
-        'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\*',
-        'HKLM:\SOFTWARE\WOW6432Node\Microsoft\Windows\CurrentVersion\Uninstall\*',
-        'HKCU:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\*'
-    )
-    $installedApps = foreach ($key in $uninstallKeys) {
-        try { Get-ItemProperty -Path $key -ErrorAction SilentlyContinue } catch [System.Security.SecurityException], [System.UnauthorizedAccessException] { }
-    }
-    $sdkRoots = @(
-        $env:MSFS2024_SDK
-        (Join-Path $env:SystemDrive 'MSFS 2024 SDK')
-        $env:MSFS_SDK
-        (Join-Path $env:SystemDrive 'MSFS SDK')
-        (Join-Path $env:ProgramFiles 'MSFS 2024 SDK')
-        (Join-Path $programFilesX86 'MSFS 2024 SDK')
-        ($installedApps | Where-Object DisplayName -Match 'Flight Simulator.*SDK|MSFS.*SDK' | ForEach-Object { $_.InstallLocation })
-    ) | Where-Object { $_ -match '^[A-Za-z]:[\\/]' }
-    $simCandidates = @($settings.simConnectDllPath) + @($sdkRoots | ForEach-Object {
-        [IO.Path]::Combine($_, 'SimConnect SDK\lib\SimConnect.dll')
-    })
-    $simHint = Text '未找到可用的 SimConnect.dll。请在 MSFS 2024 SDK 的 SimConnect SDK\lib 文件夹中选择它。' 'A supported SimConnect.dll was not found. Select it from the MSFS 2024 SDK, under SimConnect SDK\lib.'
-    $simConnect = Find-Library 'simconnect' 'SimConnect.dll' $simCandidates $simHint
+    $simConnect = Find-SimConnect $settings.simConnectDllPath $programFilesX86
 
     if ($exists -and $settings.simConnectDllPath -ceq $simConnect) { return }
     $settings.simConnectDllPath = $simConnect

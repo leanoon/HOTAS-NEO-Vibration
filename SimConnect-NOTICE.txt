@@ -1,0 +1,14 @@
+Microsoft Flight Simulator 2024 SimConnect
+
+本程序使用 Microsoft Flight Simulator 2024 SDK 中提供的原生 SimConnect.dll。
+该文件的相关权利归 Microsoft 及其许可方所有，适用微软的许可条款。
+本项目的 MIT 许可仅适用于项目自身的代码和文档，SimConnect.dll 不在本项目的开源许可范围内。
+
+This application uses the native SimConnect.dll supplied with the Microsoft
+Flight Simulator 2024 SDK. The file is owned by Microsoft and its licensors
+and is subject to Microsoft's license terms. This project's MIT License
+applies to its own code and documentation. SimConnect.dll is outside the
+scope of the project's open-source license.
+
+Source: Microsoft Flight Simulator 2024 SDK, SimConnect SDK/lib/SimConnect.dll
+SDK license: https://docs.flightsimulator.com/msfs2024/flighting/introduction/sdk-eula/
