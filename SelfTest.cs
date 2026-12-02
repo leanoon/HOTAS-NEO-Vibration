@@ -48,6 +48,7 @@ internal static class SelfTest
         CheckLandingOrder(air, settings.Touchdown);
         CheckPreview();
         CheckMotorVibration(air, settings);
+        CheckSdkPacket();
 
         FlightData stall = air with { StallWarning = true };
         Equal(40, engine.Evaluate(stall, settings, 2500).Stall, "stall limit");
@@ -103,8 +104,24 @@ internal static class SelfTest
         }
         catch (InvalidDataException)
         {
-            log("PASS: motor start and gear impacts, timed preview, wheel pulses, caps and mixing, defaults, language persistence, and JSON validation.");
+            log("PASS: direct SDK encoding, motor start and gear impacts, timed preview, wheel pulses, caps and mixing, defaults, language persistence, and JSON validation.");
         }
+    }
+
+    private static void CheckSdkPacket()
+    {
+        byte[] packet = Convert.FromHexString("4F07C8310405060708090A0B0C0D0E0F101112131415161718191A1B1C1D1E1F202122232425262728292A2B2C2D2E2F3031323334353637");
+        byte[] expected = Convert.FromHexString("0DAF27D031604F921000E6390C4F0E0F101112130BED4090D7074FE6B2E4D0BFE4B849A1242526C828292A2BCC1ACDAC1361A9923066C9CA");
+        NeoSdk.EncodePacket(packet, 1871, 12744);
+        Check(packet.AsSpan().SequenceEqual(expected), "native SDK packet matches the driver-only reference");
+
+        const ulong address = 0x000000B812345620;
+        DateTime minuteEnd = new(2026, 12, 1, 23, 42, 59, DateTimeKind.Utc);
+        uint tag = NeoSdk.CreateTag(address, minuteEnd);
+        Check(tag == NeoSdk.CreateTag(address, minuteEnd.AddMilliseconds(999)),
+            "SDK tag keeps the current second through the end of a minute");
+        Check(tag != NeoSdk.CreateTag(address, minuteEnd.AddSeconds(1)),
+            "SDK tag advances when the minute actually rolls over");
     }
 
     private static void CheckMotorVibration(FlightData air, Settings settings)

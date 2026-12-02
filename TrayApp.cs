@@ -27,13 +27,15 @@ internal sealed class TrayApp : ApplicationContext
         _window.ShowStatus(_status);
         nint owner = _window.Handle;
 
-        _menu.Items.Add(_window.Texts.OpenSettings, null, (_, _) => OpenSettings());
-        _menu.Items.Add(_window.Texts.Exit, null, Exit);
+        ToolStripItem settingsItem = _menu.Items.Add(_window.Texts.OpenSettings, null, (_, _) => OpenSettings());
+        ToolStripItem aboutItem = _menu.Items.Add(_window.Texts.About, null, (_, _) => _window.OpenAbout());
+        ToolStripItem exitItem = _menu.Items.Add(_window.Texts.Exit, null, Exit);
         _tray = new() { Icon = _image, Text = _window.Texts.Title, ContextMenuStrip = _menu, Visible = true };
         _window.DisplayLanguageChanged += () =>
         {
-            _menu.Items[0].Text = _window.Texts.OpenSettings;
-            _menu.Items[1].Text = _window.Texts.Exit;
+            settingsItem.Text = _window.Texts.OpenSettings;
+            aboutItem.Text = _window.Texts.About;
+            exitItem.Text = _window.Texts.Exit;
             _tray.Text = _window.Texts.Title;
         };
         _tray.DoubleClick += (_, _) => OpenSettings();

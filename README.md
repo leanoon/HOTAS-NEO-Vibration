@@ -1,42 +1,52 @@
 # HOTAS NEO 震动 · MSFS 2024
 
-首次从源码构建时，安装 .NET 10 SDK x64，把 `settings.example.json` 复制为 `settings.json`，将两个 DLL 路径改为本机的实际安装路径，然后运行 `Build-NEO.cmd`。仓库提供源码和配置示例，DLL 由本机安装提供。
+[English](README.en.md)
 
-1. 连接 T.Flight HOTAS NEO，关闭图马思特 SDK 测试工具。
-2. 双击 `Start-NEO.cmd`。任务栏右下角会出现深蓝底的油门、摇杆和青色震动波纹图标。双击图标或右键选「打开设置」，可查看连接状态和调节强度。若图标折叠了，可点任务栏上的 `^` 查找。语言可选中文、English 或跟随系统语言。
-3. 关闭设置窗口会收回到托盘。右键图标选择「退出并停止震动」可清零并退出。退出 MSFS 2024 后，托盘程序会清零并自动退出。提前启动程序时，它会等模拟器打开。
+HOTAS-NEO-Vibration 1.0.0 是一款 Windows 托盘程序，为 Microsoft Flight Simulator 2024 中的图马思特 T.Flight HOTAS NEO 增加起落架破风、机轮触地、襟翼破风、地面滑跑和失速抖动。程序直接使用图马思特官方 PC 驱动，玩家无需安装《皇牌空战 8》。
 
-`Test-NEO.cmd` 可以先检查硬件。按键后会依次发送 25% 和 45% 的短震，两次之间会清零。这个诊断使用固定强度，便于比较手感。
+## 使用条件
 
-想比较任意百分比的手感，可在托盘设置勾选「震动测试」。试震滑杆会启用，下方的飞行效果滑杆和数字框会灰显锁定。调节试震强度时会输出约 0.7 秒，独立于保存的强度上限和飞行效果。取消勾选或关闭面板会立即结束试震，试震数值不会保存。打开模拟器前也可使用。
+- Windows x64 和 Microsoft Flight Simulator 2024。便携包内置 .NET 10 桌面运行时。
+- T.Flight HOTAS NEO，已实机验证。T.Flight HOTAS NEO X 预计可在 PC 上的 NEO 模式下工作，仍待实机验证。请安装对应的官方 PC 驱动。[NEO 驱动](https://support.thrustmaster.com/zh/product/t-flight-hotas-neo-zh/) · [NEO X 驱动](https://support.thrustmaster.com/zh/product/t-flight-hotas-neo-x-zh/)
+- MSFS 2024 SDK 提供的 64 位 SimConnect，文件位于 SDK 的 `SimConnect SDK/lib/SimConnect.dll`。[MSFS 2024 SDK 下载说明](https://docs.flightsimulator.com/msfs2024/flighting/msfs-2024-sdk-introduction/)
 
-## 调整强度
+## 解压、试用和安装
 
-在托盘窗口拖动滑块或输入数字，修改会自动写入工作目录中的 `settings.json`。五个 `maximumPercent` 都可以独立设为 `0–100`，设为 `0` 相当于关闭。`globalMaximumPercent` 是叠加后的总上限。也可以直接编辑 JSON，保存后约一秒应用。输入无效时，程序保留上一份有效配置并把原因记入 `logs\neo-haptics.log`。
-点击「恢复默认」会载入 `default-tuning.json` 中的调试参数，保留语言和两个 SDK 路径。
+1. 将 Windows x64 便携 ZIP 完整解压到自己选的目录。建议使用仅含 ASCII 字符的路径，例如 `D:\Games\HOTAS-NEO`。
+2. 双击外层的 `Start-NEO.cmd` 即可手动试用。外层已带有预设的 `settings.json`。启动时会验证图马思特驱动并查找 SimConnect，如有必要会提示选择文件。
+3. 要随模拟器启动，双击 `Install-NEO.cmd`。脚本只注册本程序的 MSFS 2024 启动项，模拟器下次启动时生效。若找不到 MSFS 配置，请先启动并退出模拟器一次。
+4. 双击 `Uninstall-NEO.cmd` 可解除自动启动注册。程序文件和调校可留作手动使用。若更换安装目录，先把旧的 `settings.json` 复制到新目录外层，再从新位置运行安装脚本。
 
-| 配置项 | 效果 | 初始上限 |
-|---|---|---:|
-| `gearWind` | 飞行中起落架伸出时随空速增强。固定起落架默认关闭。 | 22% |
-| `touchdown` | 左主轮、右主轮和中间轮分开触发，接地时间相同也会排成独立脉冲。 | 100% |
-| `flapWind` | 飞行中按实际襟翼伸出量和空速增强。 | 18% |
-| `groundRoll` | 机轮在地面滑跑时随地速增强，默认 2 节起震、40 节达到上限。 | 40% |
-| `stall` | 失速告警时按 `onMilliseconds` 和 `offMilliseconds` 抖动。有有效的抖杆或迎角数据时可逐渐增强。 | 70% |
+程序和 DLL 位于 `App` 子目录。托盘图标可打开设置或选择「退出并停止震动」。程序可以提前启动，等模拟器提供飞行数据。模拟器退出后，程序会清零震动并自动退出。
 
-默认总上限为 100%。起落架破风和襟翼破风相加，再受总上限限制。触地或失速时，背景震动降到计算值的 30%。
+## 震动预览和调校
 
-摇杆从静止开始时，低强度输出会短暂提高到 26%，持续滑跑等效果超过 12% 时触发。只放襟翼时，计算强度达到 18% 或更低的襟翼设定上限，会输出一次 27% 的助振，持续 200 毫秒，再回到计算强度。收襟翼时随实际放出量减弱。
+托盘设置支持中文、English 和跟随系统语言。勾选「震动测试」后，试震滑杆会按所选百分比短震约 0.7 秒。飞行效果暂停，五项效果设置锁定。取消勾选或关闭设置窗口即可结束试震。
 
-空中开始放出起落架时，冲击峰值保持 100 毫秒，接着降到 16% 以维持起振，再用 500 毫秒过渡到实时破风强度。完全收妥时，冲击峰值同样保持 100 毫秒，随后立即结束。短暂助振和机械冲击可高于对应效果的持续强度上限，仍受总上限限制。关闭相应效果会同时关闭它的助振。托盘试震直接使用滑杆的百分比。
+托盘中的强度改动自动保存到外层的 `settings.json`，也可以直接编辑该文件。每项持续强度上限可设为 0–100%，设为 0 会关闭该项。「恢复默认」会恢复以下参数，并保留语言和 SimConnect 路径。
 
-在 `settings.json` 的 `gearWind` 中，`impactPercent` 同时调整放出和收妥的峰值（0–100，默认为 80，设为 0 可关闭机械冲击）。`extensionFallMilliseconds` 只调整放出时从峰值降到维持强度的时间（默认为 0，立即切换）。直接编辑并保存 JSON 即可，无需重新构建。
+| 效果 | 配置项 | 默认上限 |
+| --- | --- | ---: |
+| 起落架破风 | `gearWind` | 22% |
+| 机轮触地 | `touchdown` | 100% |
+| 襟翼破风 | `flapWind` | 18% |
+| 地面滑跑 | `groundRoll` | 40% |
+| 失速抖动 | `stall` | 70% |
 
-触地强度由下沉速度和接地附近的整机 G 值变化估算。新版提高了中等冲击的输出，并在短震开头保持峰值最多 80 毫秒再衰减。中间轮按主轮同等冲击的 65% 输出，三轮机型通常对应前轮，尾轮机型可能对应尾轮。一次着陆中，每个轮位最多触发一次。暂停或超过半秒没有有效遥测时会清零飞行效果。
+总强度上限默认为 100%。起落架和襟翼破风会相加。触地和失速优先，触发时减弱背景震动。主轮和中间轮的触地脉冲分别输出，强度根据下沉速度和接地时整机 G 值变化估算。滑跑震动随地速增强，默认 2 节开始、40 节达到上限。
 
-## 本机依赖与诊断
+`gearWind.impactPercent` 默认是 80%，用于起落架放出和收妥时的短冲击。放出时，100 毫秒峰值结束后默认直接降到 16%，再用 500 毫秒过渡到实时破风。可用 `gearWind.extensionFallMilliseconds` 调整从峰值降到 16% 的耗时。收妥时，100 毫秒峰值结束后立即停止起落架冲击。单独放襟翼达到 18% 或更低的设定上限时，可触发一次 27%、200 毫秒的助振。短冲击和助振受总上限约束。
 
-- 成品使用本机的 .NET Desktop Runtime 10 x64。修改源码后可双击 `Build-NEO.cmd` 重新构建。
-- 程序通过 `settings.json` 指向已安装的 MSFS 2024 SimConnect 和《皇牌空战 8》目录中的图马思特桥接 DLL，并加载本机安装的图马思特 SDK。三种 SDK 文件都先校验已验证构建的 SHA-256，依赖库只从 Windows 系统目录解析。厂商更新 SDK 后需要复核新构建。
-- 图马思特 SDK 会监听 TCP 的 `0.0.0.0`，已有 SDK 构建的服务器代码固定使用这个绑定方式。只需在火绒保留对该程序的入站拦截。启用了 Windows 防火墙的机器也可用 `Restrict-NEO-Network.ps1 -WhatIf` 预览，或由管理员执行脚本，限制这个程序的非本机入站 TCP。用 `-Remove` 移除规则。脚本限制可访问性，监听地址仍由原厂 SDK 决定。
-- 只检查模拟器遥测时，可以从工作目录运行 `dotnet publish-tray-v2\NeoHaptics.dll --monitor --config settings.json`。此模式无需访问摇杆。可加 `--seconds 30` 录制三十秒。
-- 运行 `dotnet publish-tray-v2\NeoHaptics.dll --self-test --config settings.json` 可以重跑软件检查，无需开模拟器或驱动设备。
+## 从源码构建
+
+需要 .NET 10 SDK x64。复制 [`settings.example.json`](settings.example.json) 为 `settings.json`，填写本机 SimConnect DLL 的绝对路径，再运行 [`Build-NEO.cmd`](Build-NEO.cmd)。使用 `Start-NEO.cmd` 启动，或运行下面的命令做软件自检。
+
+```powershell
+dotnet .\publish-tray-v2\NeoHaptics.dll --self-test --config .\settings.json
+```
+
+运行 [`Build-Package.ps1`](Build-Package.ps1) 可在 `artifacts` 生成 Windows x64 便携 ZIP。本机配置、运行日志和厂商 DLL 由各自的安装或运行过程提供。程序会验证驱动核心库与 SimConnect 的 SHA-256，目前仅加载已验证的构建。日志位于配置旁的 `logs` 目录。
+
+源码目录的 `Test-NEO.cmd` 可测试两次短震。若只需观察飞行数据，可用上面的自检命令格式，将 `--self-test` 换成 `--monitor --seconds 30`。图马思特 SDK 可能触发 Windows 防火墙提示，本机使用可以取消提示。
+
+项目源码采用 [MIT 许可](LICENSE)。压缩包中随附的 .NET 运行时许可位于 `App/Third-Party`。

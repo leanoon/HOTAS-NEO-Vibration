@@ -52,7 +52,8 @@ internal sealed record Settings
 
     public required double GlobalMaximumPercent { get; init; }
     public required string SimConnectDllPath { get; init; }
-    public required string ThrustmasterBridgeDllPath { get; init; }
+    // Accept the legacy field when reading a previously saved profile.
+    public string? ThrustmasterBridgeDllPath { get; init; }
     public required GearSettings GearWind { get; init; }
     public required TouchdownSettings Touchdown { get; init; }
     public required SpeedSettings FlapWind { get; init; }
@@ -93,9 +94,9 @@ internal sealed record Settings
         {
             throw new InvalidDataException("uiLanguage must be system, zh, or en.");
         }
-        if (!Path.IsPathFullyQualified(s.SimConnectDllPath) || !Path.IsPathFullyQualified(s.ThrustmasterBridgeDllPath))
+        if (!Path.IsPathFullyQualified(s.SimConnectDllPath))
         {
-            throw new InvalidDataException("The SDK libraries need absolute paths.");
+            throw new InvalidDataException("SimConnect needs an absolute DLL path.");
         }
         return s;
     }

@@ -8,7 +8,8 @@ internal static partial class NativeModules
 {
     private const uint SearchSystem32 = 0x00000800;
     internal const string SimConnectHash = "8F386401A990EB5DCE561CD9ECEBF4C3E7565F4501ED48E1785EDF2467FEEE41";
-    internal const string ThrustmasterBridgeHash = "5C97F8FFB504263894E17F00DC32A5659CB4117DBFDF2803DF6778079D5637AA";
+    internal static string ThrustmasterSdkPath => Path.Combine(
+        Environment.GetFolderPath(Environment.SpecialFolder.ProgramFilesX86), "Thrustmaster", "TMSDK", "tm_api_lib_x64.dll");
     internal static readonly string[] ThrustmasterHashes =
     [
         "C895C08D484642DEC1CE63F80C71F079AFCD83B8CC779B83D2CDF5A82FFA3ED7",
@@ -19,8 +20,7 @@ internal static partial class NativeModules
     {
         // Keep the reviewed file open without write/delete sharing until the loader maps it.
         using FileStream file = OpenLocal(path);
-        string hash = Convert.ToHexString(SHA256.HashData(file));
-        if (!allowedHashes.Contains(hash, StringComparer.Ordinal))
+        if (!HasAllowedHash(file, allowedHashes))
         {
             throw new InvalidDataException($"Unverified SDK library: {Path.GetFileName(path)}. A new SDK build needs review.");
         }
@@ -34,6 +34,21 @@ internal static partial class NativeModules
         }
         return handle;
     }
+
+    public static bool VerifySdkFile(string kind, string path)
+    {
+        string[] hashes = kind switch
+        {
+            "simconnect" => [SimConnectHash],
+            "thrustmaster" => ThrustmasterHashes,
+            _ => throw new ArgumentException("Unknown SDK library type.", nameof(kind))
+        };
+        using FileStream file = OpenLocal(path);
+        return HasAllowedHash(file, hashes);
+    }
+
+    private static bool HasAllowedHash(FileStream file, string[] hashes) =>
+        hashes.Contains(Convert.ToHexString(SHA256.HashData(file)), StringComparer.Ordinal);
 
     private static FileStream OpenLocal(string path)
     {

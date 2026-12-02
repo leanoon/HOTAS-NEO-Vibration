@@ -22,6 +22,7 @@ internal sealed class SettingsWindow : Form
     private readonly Label _languageLabel = new() { AutoSize = true, Anchor = AnchorStyles.Left, Margin = new(0, 2, 8, 0) };
     private readonly ComboBox _language = new() { DropDownStyle = ComboBoxStyle.DropDownList, Width = 220, Margin = new(0, 2, 8, 0) };
     private readonly Button _restore = new() { AutoSize = true, AutoSizeMode = AutoSizeMode.GrowAndShrink, Anchor = AnchorStyles.Right, Margin = new(0) };
+    private readonly Button _about = new() { AutoSize = true, AutoSizeMode = AutoSizeMode.GrowAndShrink, Anchor = AnchorStyles.Right, Margin = new(8, 0, 0, 0) };
     private TrayStatus _lastStatus = new(false, false, false, false, 0);
     private Notice _notice;
     private string _lastJson;
@@ -63,17 +64,20 @@ internal sealed class SettingsWindow : Form
         {
             AddStrength(layout, item);
         }
-        var options = new TableLayoutPanel { AutoSize = true, ColumnCount = 4, Dock = DockStyle.Top, Margin = new(0, 7, 0, 0) };
+        var options = new TableLayoutPanel { AutoSize = true, ColumnCount = 5, Dock = DockStyle.Top, Margin = new(0, 7, 0, 0) };
         options.ColumnStyles.Add(new(SizeType.AutoSize));
         options.ColumnStyles.Add(new(SizeType.AutoSize));
         options.ColumnStyles.Add(new(SizeType.Percent, 100));
         options.ColumnStyles.Add(new(SizeType.AutoSize));
+        options.ColumnStyles.Add(new(SizeType.AutoSize));
         options.Controls.Add(_languageLabel, 0, 0);
         options.Controls.Add(_language, 1, 0);
         options.Controls.Add(_restore, 3, 0);
+        options.Controls.Add(_about, 4, 0);
         AddFullRow(layout, options);
         AddFullRow(layout, _saved);
         _restore.Click += (_, _) => Persist(restore: true);
+        _about.Click += (_, _) => OpenAbout();
         _language.SelectedIndexChanged += (_, _) => ChangeLanguage();
         _testEnabled.CheckedChanged += (_, _) => TogglePreview();
         _testSlider.ValueChanged += (_, _) => PlayPreview(_testSlider.Value);
@@ -86,6 +90,21 @@ internal sealed class SettingsWindow : Form
 
     internal UiText Texts { get; private set; }
     public event Action? DisplayLanguageChanged;
+
+    public void OpenAbout()
+    {
+        using var about = new AboutWindow(Texts) { Icon = Icon };
+        if (Visible)
+        {
+            StopPreview();
+            about.ShowDialog(this);
+        }
+        else
+        {
+            about.StartPosition = FormStartPosition.CenterScreen;
+            about.ShowDialog();
+        }
+    }
 
     public void CloseForExit()
     {
@@ -321,6 +340,7 @@ internal sealed class SettingsWindow : Form
         _languageLabel.Text = Texts.Language;
         _language.AccessibleName = Texts.Language;
         _restore.Text = Texts.Restore;
+        _about.Text = Texts.About;
         _language.Items.Clear();
         _language.Items.AddRange([Texts.FollowSystem, "中文", "English"]);
         _language.SelectedIndex = Array.IndexOf(LanguageModes, mode);

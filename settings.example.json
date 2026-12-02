@@ -2,7 +2,6 @@
   "uiLanguage": "system",
   "globalMaximumPercent": 100,
   "simConnectDllPath": "C:\\Path\\To\\MSFS 2024 SDK\\SimConnect SDK\\lib\\SimConnect.dll",
-  "thrustmasterBridgeDllPath": "C:\\Path\\To\\ACE COMBAT 8\\Game\\Binaries\\Win64\\tm_api_lib_bridge_x64.dll",
   "gearWind": {
     "enabled": true,
     "maximumPercent": 22,

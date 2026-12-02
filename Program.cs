@@ -8,16 +8,29 @@ internal static class Program
     [STAThread]
     public static int Main(string[] args)
     {
+        if (args is ["--verify-sdk-file", string kind, string sdkPath])
+        {
+            try
+            {
+                return NativeModules.VerifySdkFile(kind, sdkPath) ? 0 : 1;
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException)
+            {
+                return 1;
+            }
+        }
+
         string path = Path.GetFullPath(Option(args, "--config") ?? Path.Combine(AppContext.BaseDirectory, "settings.json"));
         string logDirectory = Path.Combine(Path.GetDirectoryName(path)!, "logs");
         Directory.CreateDirectory(logDirectory);
         bool monitor = args.Contains("--monitor");
         bool selfTest = args.Contains("--self-test");
         bool deviceTest = args.Contains("--device-test");
-        bool tray = args.Contains("--tray") || (!monitor && !selfTest && !deviceTest && !args.Contains("--console"));
+        bool deviceProbe = args.Contains("--probe-device");
+        bool tray = args.Contains("--tray") || (!monitor && !selfTest && !deviceTest && !deviceProbe && !args.Contains("--console"));
         UiText text = new("system");
         int seconds = int.TryParse(Option(args, "--seconds"), out int duration) && duration > 0 ? duration : 0;
-        string logName = selfTest ? "self-test.log" : deviceTest ? "device-test.log" : monitor ? "telemetry.log" : "neo-haptics.log";
+        string logName = selfTest ? "self-test.log" : deviceTest || deviceProbe ? "device-test.log" : monitor ? "telemetry.log" : "neo-haptics.log";
         string logPath = Path.Combine(logDirectory, logName);
         using var file = new FileStream(logPath, FileMode.Append, FileAccess.Write, FileShare.ReadWrite);
         using var writer = new StreamWriter(file) { AutoFlush = true };
@@ -72,8 +85,8 @@ internal static class Program
             Console.CancelKeyPress += cancel;
             try
             {
-                return deviceTest
-                    ? DeviceTest(settings, Log, stop.Token)
+                return deviceTest || deviceProbe
+                    ? DeviceDiagnostic(Log, stop.Token, deviceTest, args.Contains("--open"), !args.Contains("--all-features"))
                     : Run(path, settings, json, monitor, seconds, Log, stop.Token);
             }
             finally
@@ -100,7 +113,7 @@ internal static class Program
         log(monitor ? "Starting telemetry monitor with no device access." : "Starting HOTAS NEO vibration.");
         SimData.SetLibraryPath(settings.SimConnectDllPath);
         using var sim = new SimData(log);
-        using NeoDevice? device = monitor ? null : new(settings.ThrustmasterBridgeDllPath, log, ownerWindow);
+        using NeoDevice? device = monitor ? null : new(log, ownerWindow);
         var effects = new Effects();
         Stopwatch clock = Stopwatch.StartNew();
         double nextConnect = 0;
@@ -150,16 +163,11 @@ internal static class Program
                         try
                         {
                             Settings updated = Settings.Parse(json);
-                            if (updated.SimConnectDllPath != settings.SimConnectDllPath ||
-                                updated.ThrustmasterBridgeDllPath != settings.ThrustmasterBridgeDllPath)
+                            if (updated.SimConnectDllPath != settings.SimConnectDllPath)
                             {
-                                log("Restart the program to apply changes to library paths.");
+                                log("Restart the program to apply changes to the SimConnect DLL path.");
                             }
-                            settings = updated with
-                            {
-                                SimConnectDllPath = settings.SimConnectDllPath,
-                                ThrustmasterBridgeDllPath = settings.ThrustmasterBridgeDllPath
-                            };
+                            settings = updated with { SimConnectDllPath = settings.SimConnectDllPath };
                             log("Reloaded vibration settings.");
                         }
                         catch (Exception ex) when (ex is JsonException or InvalidDataException)
@@ -250,10 +258,24 @@ internal static class Program
         return monitor && !sawFlight ? 2 : 0;
     }
 
-    private static int DeviceTest(Settings settings, Action<string> log, CancellationToken stop)
+    private static int DeviceDiagnostic(Action<string> log, CancellationToken stop, bool pulse, bool open, bool specificFeatures)
     {
-        using var device = new NeoDevice(settings.ThrustmasterBridgeDllPath, log);
+        using var device = new NeoDevice(log, specificFeatures: specificFeatures);
         Stopwatch clock = Stopwatch.StartNew();
+        if (!pulse && !open)
+        {
+            while (clock.Elapsed.TotalSeconds < 15 && !stop.IsCancellationRequested)
+            {
+                if (device.DetectCompatibleDevice())
+                {
+                    log("Detected a vibration-capable HOTAS NEO 044F:2800. No vibration command was sent.");
+                    return 0;
+                }
+                stop.WaitHandle.WaitOne(100);
+            }
+            log("No vibration-capable HOTAS NEO was detected.");
+            return 2;
+        }
         while (!device.IsReady && clock.Elapsed.TotalSeconds < 15 && !stop.IsCancellationRequested)
         {
             device.Update(clock.Elapsed.TotalMilliseconds);
@@ -263,6 +285,12 @@ internal static class Program
         {
             log("Could not open the NEO for the vibration test.");
             return 2;
+        }
+
+        if (!pulse)
+        {
+            log("HOTAS NEO opened and ready. No vibration pulse was sent.");
+            return 0;
         }
 
         log("Sending 25% and 45% vibration with a zero-output interval.");

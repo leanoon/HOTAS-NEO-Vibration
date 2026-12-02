@@ -5,7 +5,7 @@ namespace NeoHaptics;
 internal sealed class UiText(string mode)
 {
     public string Mode { get; } = mode;
-    private bool Chinese => Mode == "zh" || (Mode == "system" && CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "zh");
+    public bool Chinese => Mode == "zh" || (Mode == "system" && CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "zh");
 
     public string Choose(string chinese, string english) => Chinese ? chinese : english;
     public string Title => Choose("HOTAS NEO 震动", "HOTAS NEO Haptics");
@@ -14,6 +14,7 @@ internal sealed class UiText(string mode)
     public string Language => Choose("语言", "Language");
     public string FollowSystem => Choose("跟随系统语言", "Use system language");
     public string Restore => Choose("恢复默认", "Reset defaults");
+    public string About => Choose("关于", "About");
     public string TestVibration => Choose("震动测试", "Preview");
     public string TestStrength => Choose("试震强度", "Test strength");
     public string TestHint(bool enabled) => enabled

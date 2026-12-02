@@ -5,6 +5,8 @@
     <ApplicationHighDpiMode>PerMonitorV2</ApplicationHighDpiMode>
     <ApplicationIcon>Assets\HotasNeo.ico</ApplicationIcon>
     <TargetFramework>net10.0-windows</TargetFramework>
+    <Version>1.0.0</Version>
+    <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
     <PlatformTarget>x64</PlatformTarget>
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
@@ -13,7 +15,8 @@
   </PropertyGroup>
   <ItemGroup>
     <EmbeddedResource Include="Assets\HotasNeo.ico" LogicalName="NeoHaptics.HotasNeo.ico" />
-    <None Update="settings.json" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+    <None Update="settings.json" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest"
+          Condition="'$(IncludeLocalSettings)' != 'false'" />
     <None Update="default-tuning.json" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
   </ItemGroup>
 </Project>
